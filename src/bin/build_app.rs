@@ -25,6 +25,7 @@ fn main() -> Result<()> {
     create_app_bundle_structure()?;
     create_info_plist()?;
     setup_app_icon()?;
+    sign_app_bundle()?;
 
     println!("✅ Mac app created successfully!");
     println!("📱 App location: {}.app", APP_NAME);
@@ -33,6 +34,41 @@ fn main() -> Result<()> {
     println!("   1. Double-click {}.app to run your app", APP_NAME);
     println!("   2. Drag {}.app to /Applications to install it", APP_NAME);
 
+    Ok(())
+}
+
+/// Signs the finished bundle so its signature covers Info.plist and resources.
+/// Without this, the binary keeps only the linker's ad-hoc signature, which
+/// macOS rejects for downloaded copies as "PGUI is damaged". Set
+/// PGUI_SIGN_IDENTITY to a Developer ID to sign for notarization.
+fn sign_app_bundle() -> Result<()> {
+    let identity = env::var("PGUI_SIGN_IDENTITY").unwrap_or_else(|_| "-".to_string());
+    println!(
+        "🔏 Signing app bundle ({})...",
+        if identity == "-" { "ad-hoc" } else { &identity }
+    );
+
+    let mut cmd = Command::new("codesign");
+    cmd.args(["--force", "--deep", "--sign", &identity]);
+    if identity != "-" {
+        cmd.args(["--options", "runtime", "--timestamp"]);
+    }
+    let status = cmd
+        .arg(format!("{}.app", APP_NAME))
+        .status()
+        .context("Failed to run codesign")?;
+    if !status.success() {
+        return Err(anyhow!("codesign failed"));
+    }
+
+    let status = Command::new("codesign")
+        .args(["--verify", "--deep", "--strict"])
+        .arg(format!("{}.app", APP_NAME))
+        .status()
+        .context("Failed to verify signature")?;
+    if !status.success() {
+        return Err(anyhow!("signature verification failed"));
+    }
     Ok(())
 }
 

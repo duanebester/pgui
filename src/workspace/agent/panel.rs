@@ -6,16 +6,16 @@ use gpui::{
     ListAlignment, ListState, ParentElement, PathPromptOptions, Render, SharedString, Styled as _,
     Window, div, list, prelude::FluentBuilder as _, px,
 };
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, Icon, IndexPath, Sizable as _, StyledExt as _,
     alert::Alert,
     button::{Button, ButtonVariants as _},
     clipboard::Clipboard,
-    divider::Divider,
     h_flex,
-    input::{Input, InputState},
+    input::{Textarea, TextareaState},
     label::Label,
     select::{Select, SelectEvent, SelectState},
+    separator::Separator,
     text::TextView,
 };
 
@@ -45,7 +45,7 @@ pub struct MessageState {
 }
 
 pub struct AgentPanel {
-    textarea: Entity<InputState>,
+    textarea: Entity<TextareaState>,
     message_state: Entity<MessageState>,
     model_select: Entity<SelectState<Vec<SharedString>>>,
     outgoing_tx: Sender<AgentRequest>,
@@ -73,13 +73,13 @@ impl AgentPanel {
         &mut self,
         ix: usize,
         item: UiMessage,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
         let entity = cx.entity();
         let id: SharedString = format!("chat-{}", ix).into();
         div().p_2().child(
-            TextView::markdown(id.clone(), item.clone().content, window, cx)
+            TextView::markdown(id.clone(), item.clone().content)
                 .selectable(true)
                 .code_block_actions(move |code_block, _window, _cx| {
                     let code = code_block.code();
@@ -108,7 +108,7 @@ impl AgentPanel {
         &mut self,
         ix: usize,
         item: UiMessage,
-        window: &mut Window,
+        _window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Div {
         let id: SharedString = format!("chat-{}", ix).into();
@@ -118,7 +118,7 @@ impl AgentPanel {
             .bg(cx.theme().list_even)
             .border_color(cx.theme().border)
             .rounded_lg()
-            .child(TextView::markdown(id, item.content, window, cx).selectable(true))
+            .child(TextView::markdown(id, item.content).selectable(true))
     }
 
     fn render_entry(
@@ -147,7 +147,7 @@ impl AgentPanel {
         let has_api_key = env::var("ANTHROPIC_API_KEY").ok().is_some();
 
         let textarea = cx.new(|cx| {
-            InputState::new(window, cx)
+            TextareaState::new(window, cx)
                 .auto_grow(1, 5)
                 .soft_wrap(true)
                 .placeholder("Ask me anything about your database...")
@@ -300,8 +300,7 @@ impl AgentPanel {
                                 chat.attached_files.extend(paths);
                                 cx.notify();
                             });
-                        })
-                        .ok();
+                        });
                     }
                     Ok(None) => {
                         // User cancelled the dialog
@@ -340,7 +339,7 @@ impl Render for AgentPanel {
                     .mr_1()
                     .on_click(cx.listener(Self::on_attach_file)),
             )
-            .child(Divider::vertical())
+            .child(Separator::vertical())
             .child(Label::new(self.attachment_label()).pl_2());
 
         let form_footer = div()
@@ -381,7 +380,7 @@ impl Render for AgentPanel {
             .w_full()
             .child(
                 div().flex().flex_col().child(form_header).child(
-                    Input::new(&self.textarea.clone())
+                    Textarea::new(&self.textarea.clone())
                         .appearance(false)
                         .disabled(!self.has_api_key.clone()),
                 ),

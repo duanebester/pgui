@@ -52,9 +52,9 @@ use sqlx::sqlite::{SqliteConnectOptions, SqlitePool, SqlitePoolOptions};
 use tempfile::TempDir;
 use uuid::Uuid;
 
+use super::AppStore;
 use super::connections::ConnectionsRepository;
 use super::types::{ConnectionInfo, DatabaseDriver, SslMode};
-use super::AppStore;
 use crate::services::ssh::{SshAuth, SshConfig};
 
 // =====================================================================

@@ -1,5 +1,6 @@
 use gpui::{prelude::FluentBuilder as _, *};
-use gpui_component::{
+use gpui_kit::component::dialog::DialogButtonProps;
+use gpui_kit::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, StyledExt, WindowExt as _,
     button::{Button, ButtonVariants as _},
     label::Label,
@@ -160,7 +161,7 @@ impl Render for ConnectionManager {
         let main = div()
             .id("connection-manager-main")
             .flex()
-            .bg(cx.theme().tiles)
+            .bg(cx.theme().background)
             .flex_col()
             .w_full()
             .p_4()
@@ -206,7 +207,7 @@ impl Render for ConnectionManager {
                                                 let manager_clone = manager.clone();
 
                                                 dialog
-                                                    .confirm()
+                                                    .button_props(DialogButtonProps::default().show_cancel(true))
                                                     .child("Are you sure you want to delete this connection?")
                                                     .on_ok(move |_, window, cx| {
                                                         cx.update_entity(&form_clone, |form, cx|{

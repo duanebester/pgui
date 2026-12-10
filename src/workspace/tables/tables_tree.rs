@@ -3,7 +3,7 @@ use gpui::{
     Render, Styled, Subscription, Window, actions, div, px,
 };
 
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, Disableable, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
     h_flex,
@@ -219,7 +219,7 @@ impl TablesTree {
         let bg_color = if is_selected {
             cx.theme().list_active
         } else if ix % 2 == 0 {
-            cx.theme().list
+            cx.theme().colors.list
         } else {
             cx.theme().list_even
         };

@@ -1,5 +1,6 @@
 use gpui::{prelude::FluentBuilder as _, *};
-use gpui_component::{
+use gpui_kit::component::dialog::DialogButtonProps;
+use gpui_kit::component::{
     button::{Button, ButtonVariants as _},
     form::{field, v_form},
     input::{Input, InputState},
@@ -11,8 +12,8 @@ use gpui_component::{
 
 use crate::{
     services::{
-        ssh::{SshAuth, SshConfig},
         ConnectionInfo, ConnectionsRepository, DatabaseDriver, DatabaseManager, SslMode,
+        ssh::{SshAuth, SshConfig},
     },
     state::{add_connection, connect, delete_connection, update_connection},
 };
@@ -88,7 +89,7 @@ impl SshAuthOption {
     }
 }
 
-impl gpui_component::select::SelectItem for SshAuthOption {
+impl gpui_kit::component::select::SelectItem for SshAuthOption {
     type Value = &'static str;
 
     fn title(&self) -> SharedString {
@@ -299,9 +300,9 @@ impl ConnectionForm {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let _ = self
-            .name
-            .update(cx, |this, cx| this.set_value(connection.name.clone(), window, cx));
+        let _ = self.name.update(cx, |this, cx| {
+            this.set_value(connection.name.clone(), window, cx)
+        });
         let _ = self.hostname.update(cx, |this, cx| {
             this.set_value(connection.hostname.clone(), window, cx)
         });
@@ -320,9 +321,9 @@ impl ConnectionForm {
 
         if let Some(ssh) = &connection.ssh {
             self.ssh_enabled = true;
-            let _ = self.ssh_host.update(cx, |this, cx| {
-                this.set_value(ssh.host.clone(), window, cx)
-            });
+            let _ = self
+                .ssh_host
+                .update(cx, |this, cx| this.set_value(ssh.host.clone(), window, cx));
             let _ = self.ssh_port.update(cx, |this, cx| {
                 this.set_value(ssh.port.to_string(), window, cx)
             });
@@ -331,9 +332,9 @@ impl ConnectionForm {
             });
             self.ssh_auth = ssh.auth.clone();
             if let SshAuth::KeyFile { path } = &ssh.auth {
-                let _ = self.ssh_key_path.update(cx, |this, cx| {
-                    this.set_value(path.clone(), window, cx)
-                });
+                let _ = self
+                    .ssh_key_path
+                    .update(cx, |this, cx| this.set_value(path.clone(), window, cx));
             }
             self.ssh_passphrase_known =
                 ConnectionsRepository::get_ssh_key_passphrase(&connection.id).is_some();
@@ -424,10 +425,7 @@ impl ConnectionForm {
             match port_str.parse() {
                 Ok(p) if (1..=65535).contains(&p) => p,
                 _ => {
-                    window.push_notification(
-                        (NotificationType::Error, "Invalid SSH port."),
-                        cx,
-                    );
+                    window.push_notification((NotificationType::Error, "Invalid SSH port."), cx);
                     return None;
                 }
             }
@@ -473,10 +471,9 @@ impl ConnectionForm {
         {
             let passphrase = self.ssh_key_passphrase.read(cx).value().to_string();
             if !passphrase.is_empty() {
-                if let Err(e) = ConnectionsRepository::store_ssh_key_passphrase(
-                    &connection.id,
-                    &passphrase,
-                ) {
+                if let Err(e) =
+                    ConnectionsRepository::store_ssh_key_passphrase(&connection.id, &passphrase)
+                {
                     tracing::warn!("Failed to store SSH key passphrase: {}", e);
                 }
             }
@@ -637,18 +634,15 @@ impl ConnectionForm {
             .columns(2)
             .small()
             .child(
-                field()
-                    .col_span(2)
-                    .label_indent(false)
-                    .child(
-                        Switch::new("ssh-enabled")
-                            .checked(self.ssh_enabled)
-                            .label("Connect through SSH tunnel")
-                            .on_click(cx.listener(|this, checked: &bool, _win, cx| {
-                                this.ssh_enabled = *checked;
-                                cx.notify();
-                            })),
-                    ),
+                field().col_span(2).label_indent(false).child(
+                    Switch::new("ssh-enabled")
+                        .checked(self.ssh_enabled)
+                        .label("Connect through SSH tunnel")
+                        .on_click(cx.listener(|this, checked: &bool, _win, cx| {
+                            this.ssh_enabled = *checked;
+                            cx.notify();
+                        })),
+                ),
             )
             .when(self.ssh_enabled, |f| {
                 f.child(
@@ -657,11 +651,7 @@ impl ConnectionForm {
                         .required(true)
                         .child(Input::new(&self.ssh_host)),
                 )
-                .child(
-                    field()
-                        .label("SSH Port")
-                        .child(Input::new(&self.ssh_port)),
-                )
+                .child(field().label("SSH Port").child(Input::new(&self.ssh_port)))
                 .child(
                     field()
                         .col_span(2)
@@ -713,8 +703,12 @@ impl Render for ConnectionForm {
 
         div()
             .mb_4()
-            .when(!is_edit, |d| d.child(div().text_3xl().child("Add Connection")))
-            .when(is_edit, |d| d.child(div().text_3xl().child("Edit Connection")))
+            .when(!is_edit, |d| {
+                d.child(div().text_3xl().child("Add Connection"))
+            })
+            .when(is_edit, |d| {
+                d.child(div().text_3xl().child("Edit Connection"))
+            })
             .child(
                 v_form()
                     .columns(2)
@@ -783,9 +777,9 @@ impl Render for ConnectionForm {
                             Button::new("test-connection")
                                 .child("Test Connection")
                                 .loading(self.is_testing)
-                                .on_click(cx.listener(|this, _, win, cx| {
-                                    this.test_connection(win, cx)
-                                })),
+                                .on_click(
+                                    cx.listener(|this, _, win, cx| this.test_connection(win, cx)),
+                                ),
                         )
                         .when(!is_edit, |d| {
                             d.child(
@@ -807,24 +801,26 @@ impl Render for ConnectionForm {
                                         win.open_dialog(cx, move |dialog, _win, _cx| {
                                             let entity_clone = entity.clone();
                                             dialog
-                                                .confirm()
-                                                .child(
-                                                    "Are you sure you want to delete this connection?",
-                                                )
-                                                .on_ok(move |_, window, cx| {
-                                                    cx.update_entity(
-                                                        &entity_clone.clone(),
-                                                        |entity, cx| {
-                                                            entity.delete_connection(window, cx);
-                                                            cx.notify();
-                                                        },
-                                                    );
-                                                    window.push_notification(
-                                                        (NotificationType::Success, "Deleted"),
-                                                        cx,
-                                                    );
-                                                    true
-                                                })
+                                            .button_props(
+                                                DialogButtonProps::default().show_cancel(true),
+                                            )
+                                            .child(
+                                                "Are you sure you want to delete this connection?",
+                                            )
+                                            .on_ok(move |_, window, cx| {
+                                                cx.update_entity(
+                                                    &entity_clone.clone(),
+                                                    |entity, cx| {
+                                                        entity.delete_connection(window, cx);
+                                                        cx.notify();
+                                                    },
+                                                );
+                                                window.push_notification(
+                                                    (NotificationType::Success, "Deleted"),
+                                                    cx,
+                                                );
+                                                true
+                                            })
                                         });
                                     })),
                             )

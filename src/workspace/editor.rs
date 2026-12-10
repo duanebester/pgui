@@ -8,17 +8,17 @@ use crate::{
     state::{ConnectionState, DatabaseState, EditorState, change_database, disconnect},
 };
 use gpui::{prelude::FluentBuilder as _, *};
-use gpui_component::spinner::Spinner;
-use gpui_component::{
+use gpui_kit::component::spinner::Spinner;
+use gpui_kit::component::{
     ActiveTheme as _, Disableable as _, Icon, Sizable as _,
     button::{Button, ButtonVariants as _},
-    divider::Divider,
     h_flex,
-    input::{Input, InputState, TabSize},
+    input::{Editor as CodeEditor, EditorState as CodeEditorState, TabSize},
     select::{Select, SelectEvent, SelectState},
+    separator::Separator,
     v_flex,
 };
-use gpui_component::{Selectable as _, input};
+use gpui_kit::component::{Selectable as _, input};
 use lsp_types::CompletionItem;
 use sqlformat::{FormatOptions, QueryParams, format};
 
@@ -29,7 +29,7 @@ pub enum EditorEvent {
 impl EventEmitter<EditorEvent> for Editor {}
 
 pub struct Editor {
-    input_state: Entity<InputState>,
+    input_state: Entity<CodeEditorState>,
     _subscriptions: Vec<Subscription>,
     completion_provider: Rc<SqlCompletionProvider>,
     code_action_provider: Rc<SqlCodeActionProvider>,
@@ -48,7 +48,7 @@ pub struct Editor {
 impl Editor {
     pub fn set_query(&mut self, query: impl Into<SharedString>, window: &mut Window, cx: &mut App) {
         cx.update_entity(&self.input_state, |i, cx| {
-            i.set_value(query, window, cx);
+            i.set_value(query.into() as SharedString, window, cx);
             cx.notify();
         });
     }
@@ -59,8 +59,8 @@ impl Editor {
         let code_action_provider = Rc::new(SqlCodeActionProvider::new());
 
         let input_state = cx.new(|cx| {
-            let mut i = InputState::new(window, cx)
-                .code_editor(default_language)
+            let mut i = CodeEditorState::new(window, cx)
+                .language(default_language)
                 .line_number(true)
                 .indent_guides(false)
                 .tab_size(TabSize {
@@ -68,8 +68,8 @@ impl Editor {
                     hard_tabs: false,
                 })
                 .placeholder("Enter your SQL query here...");
-            i.lsp.completion_provider = Some(completion_provider.clone());
-            i.lsp.code_action_providers = vec![code_action_provider.clone()];
+            i.lsp_mut().completion_provider = Some(completion_provider.clone());
+            i.lsp_mut().code_action_providers = vec![code_action_provider.clone()];
             i
         });
 
@@ -334,7 +334,7 @@ impl Render for Editor {
                     .child(inline_completions_button)
                     .child(format_button)
                     .child(execute_button)
-                    .child(Divider::vertical())
+                    .child(Separator::vertical())
                     .child(disconnect_button),
             );
 
@@ -348,7 +348,7 @@ impl Render for Editor {
                 .pb_2()
                 .font_family("Monaco")
                 .text_size(px(12.))
-                .child(Input::new(&self.input_state).h_full()) // Absolutely positioned loading indicator in top-right
+                .child(CodeEditor::new(&self.input_state).h_full()) // Absolutely positioned loading indicator in top-right
                 .when(show_ai_loading, |d| {
                     d.child(div().absolute().top_2().right_4().child(Spinner::new()))
                 }),

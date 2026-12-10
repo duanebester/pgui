@@ -8,7 +8,7 @@ use std::sync::{Arc, RwLock};
 
 use anyhow::Result;
 use gpui::{App, BorrowAppContext as _, Entity, SharedString, Task, Window};
-use gpui_component::input::{CodeActionProvider, InputState, RopeExt};
+use gpui_kit::component::input::{CodeActionProvider, EditorState, RopeExt};
 use lsp_types::{CodeAction, CodeActionKind, TextEdit};
 
 use crate::services::agent::{Agent, AgentResponse, ContentBlock};
@@ -134,7 +134,7 @@ impl CodeActionProvider for SqlCodeActionProvider {
 
     fn code_actions(
         &self,
-        state: Entity<InputState>,
+        state: Entity<EditorState>,
         range: Range<usize>,
         _window: &mut Window,
         cx: &mut App,
@@ -198,7 +198,7 @@ impl CodeActionProvider for SqlCodeActionProvider {
 
     fn perform_code_action(
         &self,
-        state: Entity<InputState>,
+        state: Entity<EditorState>,
         action: CodeAction,
         _push_to_history: bool,
         window: &mut Window,

@@ -1,5 +1,5 @@
 use gpui::{prelude::FluentBuilder as _, *};
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, IndexPath, Selectable, StyledExt, h_flex, label::Label, list::ListItem,
     v_flex,
 };
@@ -52,7 +52,7 @@ impl RenderOnce for ConnectionListItem {
         let bg_color = if self.selected {
             cx.theme().list_active
         } else if self.ix.row % 2 == 0 {
-            cx.theme().list
+            cx.theme().colors.list
         } else {
             cx.theme().list_even
         };

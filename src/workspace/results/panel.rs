@@ -8,13 +8,13 @@ use crate::{
     workspace::results::EnhancedResultsTableDelegate,
 };
 use gpui::*;
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, Icon, Sizable as _, WindowExt as _,
     button::{Button, ButtonVariants as _},
     h_flex,
     label::Label,
     notification::NotificationType,
-    table::{Table, TableState},
+    table::{DataTable, TableState},
     v_flex,
 };
 
@@ -214,7 +214,7 @@ impl Render for ResultsPanel {
                 .flex_col()
                 .gap_1()
                 .child(self.render_toolbar(cx))
-                .child(Table::new(&self.table.clone()).stripe(true)),
+                .child(DataTable::new(&self.table.clone()).stripe(true)),
             Some(QueryExecutionResult::Modified(modified)) => {
                 h_flex().size_full().items_center().justify_center().child(
                     Label::new(format!(

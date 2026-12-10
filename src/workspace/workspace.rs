@@ -16,10 +16,9 @@ use crate::workspace::results::ResultsPanel;
 use gpui::prelude::FluentBuilder as _;
 use gpui::*;
 
-use gpui_component::ActiveTheme;
-use gpui_component::Root;
-use gpui_component::resizable::{resizable_panel, v_resizable};
-use gpui_component::spinner::Spinner;
+use gpui_kit::component::ActiveTheme;
+use gpui_kit::component::resizable::{resizable_panel, v_resizable};
+use gpui_kit::component::spinner::Spinner;
 
 pub struct Workspace {
     connection_state: ConnectionStatus,
@@ -315,7 +314,7 @@ impl Workspace {
         let content = div()
             .id("loading-content")
             .flex()
-            .flex_grow()
+            .flex_grow_1()
             .bg(cx.theme().background)
             .justify_center()
             .items_center()
@@ -333,7 +332,7 @@ impl Workspace {
 }
 
 impl Render for Workspace {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let content = match self.connection_state.clone() {
             ConnectionStatus::Disconnected => self.render_disconnected(cx),
             ConnectionStatus::Connected => self.render_connected(cx),
@@ -348,8 +347,5 @@ impl Render for Workspace {
             .child(self.header_bar.clone())
             .child(content)
             .child(self.footer_bar.clone())
-            .children(Root::render_dialog_layer(window, cx))
-            .children(Root::render_sheet_layer(window, cx))
-            .children(Root::render_notification_layer(window, cx))
     }
 }

@@ -1,8 +1,8 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::*;
-use gpui_component::button::{Button, ButtonVariants as _};
-use gpui_component::label::Label;
-use gpui_component::{ActiveTheme, Icon, IconName, Selectable as _, Sizable as _};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::label::Label;
+use gpui_kit::component::{ActiveTheme, Icon, IconName, Selectable as _, Sizable as _};
 
 use crate::services::ConnectionInfo;
 use crate::state::{ConnectionState, ConnectionStatus};

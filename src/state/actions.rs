@@ -121,15 +121,9 @@ pub fn delete_connection(connection: ConnectionInfo, cx: &mut App) {
 // =============================================================================
 
 async fn connect_async(mut cic: ConnectionInfo, db_manager: DatabaseManager, cx: &mut AsyncApp) {
-    // Load password from keychain on-demand
-    if let Ok(password) = ConnectionsRepository::get_connection_password(&cic.id) {
-        cic.password = password;
-    } else {
-        let _ = cx.update_global::<ConnectionState, _>(|state, _cx| {
-            state.connection_state = ConnectionStatus::Disconnected;
-        });
-        return;
-    }
+    // Load password from keychain on-demand. Connections without one, such
+    // as Unix sockets with trust/peer auth, connect with an empty password.
+    cic.password = ConnectionsRepository::get_connection_password(&cic.id).unwrap_or_default();
 
     if let Ok(_) = db_manager.connect(&cic).await {
         if let Ok(tables) = db_manager.get_tables().await {

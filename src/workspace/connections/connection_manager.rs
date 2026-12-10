@@ -175,11 +175,10 @@ impl Render for ConnectionManager {
                         .items_center()
                         .child(div().text_xl().child(conn.name.clone()))
                         .child(div().text_lg().child(format!(
-                            "{}@{}:{}/{}",
-                            conn.username.clone(),
-                            conn.hostname.clone(),
-                            conn.port.clone(),
-                            conn.database.clone()
+                            "{}@{}/{}",
+                            conn.username,
+                            conn.address(),
+                            conn.database
                         )))
                         .child(
                             div()

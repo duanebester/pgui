@@ -104,7 +104,7 @@ impl Render for FooterBar {
         let connection_url = self
             .active_connection
             .clone()
-            .map(|x| format!("{}@{}:{}", x.username, x.hostname, x.port));
+            .map(|x| format!("{}@{}", x.username, x.address()));
 
         let _connection_status = div()
             .flex()

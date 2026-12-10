@@ -41,10 +41,11 @@ type ConnRow = (
     Option<String>, // ssh_username
     Option<String>, // ssh_auth_type
     Option<String>, // ssh_key_path
+    Option<String>, // socket_path
 );
 
 const SELECT_COLS: &str = "id, name, driver, hostname, username, database, port, ssl_mode, \
-     ssh_enabled, ssh_host, ssh_port, ssh_username, ssh_auth_type, ssh_key_path";
+     ssh_enabled, ssh_host, ssh_port, ssh_username, ssh_auth_type, ssh_key_path, socket_path";
 
 impl ConnectionsRepository {
     pub(crate) fn new(pool: SqlitePool) -> Self {
@@ -125,6 +126,7 @@ impl ConnectionsRepository {
             ssh_username,
             ssh_auth_type,
             ssh_key_path,
+            socket_path,
         ) = row;
 
         let id = Uuid::parse_str(&id_str).context("Invalid UUID in database")?;
@@ -157,6 +159,7 @@ impl ConnectionsRepository {
             port: port as usize,
             ssl_mode: SslMode::from_db_str(&ssl_mode_str),
             ssh,
+            socket_path,
         })
     }
 
@@ -222,9 +225,9 @@ impl ConnectionsRepository {
             INSERT INTO connections (
                 id, name, driver, hostname, username, database, port, ssl_mode,
                 ssh_enabled, ssh_host, ssh_port, ssh_username, ssh_auth_type, ssh_key_path,
-                updated_at
+                socket_path, updated_at
             )
-            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, CURRENT_TIMESTAMP)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, CURRENT_TIMESTAMP)
             "#,
         )
         .bind(connection.id.to_string())
@@ -241,6 +244,7 @@ impl ConnectionsRepository {
         .bind(ssh_user)
         .bind(ssh_auth_type)
         .bind(ssh_key_path)
+        .bind(&connection.socket_path)
         .execute(&self.pool)
         .await?;
 
@@ -278,7 +282,7 @@ impl ConnectionsRepository {
                 port = ?7, ssl_mode = ?8,
                 ssh_enabled = ?9, ssh_host = ?10, ssh_port = ?11,
                 ssh_username = ?12, ssh_auth_type = ?13, ssh_key_path = ?14,
-                updated_at = CURRENT_TIMESTAMP
+                socket_path = ?15, updated_at = CURRENT_TIMESTAMP
             WHERE id = ?1
             "#,
         )
@@ -296,6 +300,7 @@ impl ConnectionsRepository {
         .bind(ssh_user)
         .bind(ssh_auth_type)
         .bind(ssh_key_path)
+        .bind(&connection.socket_path)
         .execute(&self.pool)
         .await?;
 

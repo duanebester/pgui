@@ -1,7 +1,7 @@
 use gpui::{prelude::FluentBuilder as _, *};
 use gpui_kit::component::dialog::DialogButtonProps;
 use gpui_kit::component::{
-    button::{Button, ButtonVariants as _},
+    button::{Button, ButtonGroup, ButtonVariants as _},
     form::{field, v_form},
     input::{Input, InputState},
     notification::NotificationType,
@@ -31,8 +31,9 @@ impl EventEmitter<ConnectionSavedEvent> for ConnectionForm {}
 /// Layout:
 /// 1. Driver selector (Postgres / MySQL) — toggling updates the default
 ///    port placeholder.
-/// 2. Standard fields (name, host, port, user, password, database).
-/// 3. Optional SSH tunnel section (toggle + host/port/user + auth).
+/// 2. Standard fields (name, TCP or Unix socket, port, user, password,
+///    database).
+/// 3. Optional SSH tunnel section (toggle + host/port/user + auth), TCP only.
 pub struct ConnectionForm {
     name: Entity<InputState>,
     hostname: Entity<InputState>,
@@ -42,6 +43,10 @@ pub struct ConnectionForm {
     port: Entity<InputState>,
     driver_select: Entity<SelectState<Vec<DatabaseDriver>>>,
     driver: DatabaseDriver,
+
+    /// Connect through a Unix domain socket instead of TCP.
+    use_socket: bool,
+    socket_path: Entity<InputState>,
 
     // SSH state
     ssh_enabled: bool,
@@ -104,6 +109,15 @@ impl gpui_kit::component::select::SelectItem for SshAuthOption {
     }
 }
 
+/// Where each driver's server usually puts its socket on macOS and Linux:
+/// the directory for Postgres, the socket file for MySQL.
+fn default_socket_path(driver: DatabaseDriver) -> &'static str {
+    match driver {
+        DatabaseDriver::Postgres => "/tmp",
+        DatabaseDriver::MySql => "/tmp/mysql.sock",
+    }
+}
+
 impl ConnectionForm {
     pub fn view(
         connection: Option<ConnectionInfo>,
@@ -140,6 +154,11 @@ impl ConnectionForm {
             let port = cx.new(|cx| {
                 InputState::new(window, cx)
                     .placeholder("Port")
+                    .clean_on_escape()
+            });
+            let socket_path = cx.new(|cx| {
+                InputState::new(window, cx)
+                    .placeholder("/tmp")
                     .clean_on_escape()
             });
 
@@ -222,6 +241,8 @@ impl ConnectionForm {
                 port,
                 driver_select,
                 driver: initial_driver,
+                use_socket: false,
+                socket_path,
                 ssh_enabled,
                 ssh_host,
                 ssh_port,
@@ -272,6 +293,12 @@ impl ConnectionForm {
                     .port
                     .update(cx, |this, cx| this.set_value(new_default, window, cx));
             }
+            let current = self.socket_path.read(cx).value().to_string();
+            if current.is_empty() || current == default_socket_path(prev) {
+                let _ = self.socket_path.update(cx, |this, cx| {
+                    this.set_value(default_socket_path(new_driver), window, cx)
+                });
+            }
             cx.notify();
         }
     }
@@ -319,6 +346,13 @@ impl ConnectionForm {
             this.set_value(connection.port.to_string(), window, cx)
         });
 
+        if let Some(path) = &connection.socket_path {
+            self.use_socket = true;
+            let _ = self
+                .socket_path
+                .update(cx, |this, cx| this.set_value(path.clone(), window, cx));
+        }
+
         if let Some(ssh) = &connection.ssh {
             self.ssh_enabled = true;
             let _ = self
@@ -349,6 +383,7 @@ impl ConnectionForm {
             &self.password,
             &self.database,
             &self.port,
+            &self.socket_path,
             &self.ssh_host,
             &self.ssh_port,
             &self.ssh_username,
@@ -357,6 +392,7 @@ impl ConnectionForm {
         ] {
             let _ = input.update(cx, |this, cx| this.set_value("", window, cx));
         }
+        self.use_socket = false;
         self.ssh_enabled = false;
         self.ssh_auth = SshAuth::Agent;
         self.ssh_passphrase_known = false;
@@ -377,6 +413,7 @@ impl ConnectionForm {
         self.driver_select.update(cx, |state, cx| {
             state.set_selected_index(Some(IndexPath::new(driver_index)), window, cx);
         });
+        self.use_socket = false;
         self.ssh_enabled = false;
         self.ssh_auth = SshAuth::Agent;
         self.ssh_passphrase_known = false;
@@ -491,6 +528,7 @@ impl ConnectionForm {
         let password = self.password.read(cx).value();
         let database = self.database.read(cx).value();
         let port = self.port.read(cx).value();
+        let socket_path = self.socket_path.read(cx).value().trim().to_string();
 
         // For editing: if password is empty, try to fetch from keychain
         let password = if password.is_empty() {
@@ -503,10 +541,16 @@ impl ConnectionForm {
             password.to_string()
         };
 
+        // Socket connections usually authenticate by OS user (trust/peer),
+        // so they need a path instead of a host and may have no password.
+        let transport_missing = if self.use_socket {
+            socket_path.is_empty()
+        } else {
+            hostname.is_empty() || password.is_empty()
+        };
         if name.is_empty()
-            || hostname.is_empty()
+            || transport_missing
             || username.is_empty()
-            || password.is_empty()
             || database.is_empty()
             || port.is_empty()
         {
@@ -528,12 +572,18 @@ impl ConnectionForm {
             }
         };
 
-        let ssh = self.build_ssh_config(window, cx);
-        // build_ssh_config returns None either because SSH is off or
-        // because validation failed and a notification was emitted.
-        if self.ssh_enabled && ssh.is_none() {
-            return None;
-        }
+        // SSH tunnels forward a host and port, so they only apply to TCP.
+        let ssh = if self.use_socket {
+            None
+        } else {
+            let ssh = self.build_ssh_config(window, cx);
+            // build_ssh_config returns None either because SSH is off or
+            // because validation failed and a notification was emitted.
+            if self.ssh_enabled && ssh.is_none() {
+                return None;
+            }
+            ssh
+        };
 
         let id = self
             .active_connection
@@ -545,13 +595,18 @@ impl ConnectionForm {
             id,
             name: name.to_string(),
             driver: self.driver,
-            hostname: hostname.to_string(),
+            hostname: if self.use_socket {
+                "localhost".to_string()
+            } else {
+                hostname.to_string()
+            },
             username: username.to_string(),
             password,
             database: database.to_string(),
             port: port_num,
             ssl_mode: SslMode::Prefer,
             ssh,
+            socket_path: self.use_socket.then_some(socket_path),
         })
     }
 
@@ -728,11 +783,54 @@ impl Render for ConnectionForm {
                             .child(Input::new(&self.name)),
                     )
                     .child(
-                        field()
-                            .label("Host")
-                            .required(true)
-                            .child(Input::new(&self.hostname)),
+                        field().col_span(2).label("Connect via").child(
+                            ButtonGroup::new("transport")
+                                .outline()
+                                .child(
+                                    Button::new("transport-tcp")
+                                        .label("TCP")
+                                        .selected(!self.use_socket)
+                                        .on_click(cx.listener(|this, _, _, cx| {
+                                            this.use_socket = false;
+                                            cx.notify();
+                                        })),
+                                )
+                                .child(
+                                    Button::new("transport-socket")
+                                        .label("Unix socket")
+                                        .selected(self.use_socket)
+                                        .on_click(cx.listener(|this, _, window, cx| {
+                                            this.use_socket = true;
+                                            if this.socket_path.read(cx).value().is_empty() {
+                                                let path = default_socket_path(this.driver);
+                                                let _ = this.socket_path.update(cx, |input, cx| {
+                                                    input.set_value(path, window, cx)
+                                                });
+                                            }
+                                            cx.notify();
+                                        })),
+                                ),
+                        ),
                     )
+                    .when(!self.use_socket, |f| {
+                        f.child(
+                            field()
+                                .label("Host")
+                                .required(true)
+                                .child(Input::new(&self.hostname)),
+                        )
+                    })
+                    .when(self.use_socket, |f| {
+                        f.child(
+                            field()
+                                .label(match self.driver {
+                                    DatabaseDriver::Postgres => "Socket Directory",
+                                    DatabaseDriver::MySql => "Socket File",
+                                })
+                                .required(true)
+                                .child(Input::new(&self.socket_path)),
+                        )
+                    })
                     .child(
                         field()
                             .label("Port")
@@ -750,7 +848,7 @@ impl Render for ConnectionForm {
                         field()
                             .col_span(2)
                             .label("Password")
-                            .required(true)
+                            .required(!self.use_socket)
                             .child(Input::new(&self.password)),
                     )
                     .child(
@@ -768,7 +866,9 @@ impl Render for ConnectionForm {
                     .text_color(cx.theme().muted_foreground)
                     .child(format!("Selected driver: {}", driver_label)),
             )
-            .child(div().mt_2().child(self.render_ssh_section(cx)))
+            .when(!self.use_socket, |d| {
+                d.child(div().mt_2().child(self.render_ssh_section(cx)))
+            })
             .child(
                 div().mt_4().child(
                     h_flex()

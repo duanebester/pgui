@@ -85,10 +85,9 @@ impl RenderOnce for ConnectionListItem {
                             )
                             .child(
                                 Label::new(format!(
-                                    "{}@{}:{}/{}",
+                                    "{}@{}/{}",
                                     self.connection.username,
-                                    self.connection.hostname,
-                                    self.connection.port,
+                                    self.connection.address(),
                                     self.connection.database
                                 ))
                                 .text_xs()

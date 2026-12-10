@@ -93,6 +93,7 @@ impl AppStore {
                     ssh_username TEXT,
                     ssh_auth_type TEXT,
                     ssh_key_path TEXT,
+                    socket_path TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
@@ -172,6 +173,10 @@ impl AppStore {
             (
                 "ssh_key_path",
                 "ALTER TABLE connections ADD COLUMN ssh_key_path TEXT",
+            ),
+            (
+                "socket_path",
+                "ALTER TABLE connections ADD COLUMN socket_path TEXT",
             ),
         ];
 

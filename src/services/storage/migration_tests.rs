@@ -183,6 +183,7 @@ fn fresh_database_has_all_columns() {
             "ssh_username",
             "ssh_auth_type",
             "ssh_key_path",
+            "socket_path",
         ] {
             let sql = format!("SELECT {} FROM connections LIMIT 1", col);
             sqlx::query(&sql)
@@ -252,6 +253,7 @@ fn migration_from_legacy_schema_adds_all_columns() {
             "ssh_username",
             "ssh_auth_type",
             "ssh_key_path",
+            "socket_path",
         ] {
             let sql = format!("SELECT {} FROM connections LIMIT 1", col);
             sqlx::query(&sql)
@@ -305,6 +307,7 @@ fn create_load_postgres_no_ssh_roundtrip() {
             database: "appdb".to_string(),
             port: 5432,
             ssl_mode: SslMode::Require,
+            socket_path: None,
             ssh: None,
         };
         repo.create(&info).await.unwrap();
@@ -328,6 +331,31 @@ fn create_load_postgres_no_ssh_roundtrip() {
 }
 
 #[test]
+fn socket_path_roundtrips_and_clears_on_update() {
+    smol::block_on(async {
+        let (_dir, store) = fresh_store().await;
+        let repo = store.connections();
+
+        // A socket connection with no password, as with trust/peer auth.
+        let mut info = ConnectionInfo::default();
+        info.name = "pg-socket".to_string();
+        info.password = String::new();
+        info.socket_path = Some("/tmp".to_string());
+        repo.create(&info).await.unwrap();
+        let loaded = repo.load_all().await.unwrap();
+        assert_eq!(loaded[0].socket_path.as_deref(), Some("/tmp"));
+        assert_eq!(loaded[0].address(), "/tmp");
+
+        // Switching back to TCP clears the stored path.
+        info.socket_path = None;
+        repo.update(&info).await.unwrap();
+        let loaded = repo.load_all().await.unwrap();
+        assert_eq!(loaded[0].socket_path, None);
+        assert_eq!(loaded[0].address(), "localhost:5432");
+    });
+}
+
+#[test]
 fn create_load_mysql_with_ssh_keyfile_roundtrip() {
     smol::block_on(async {
         let (_dir, store) = fresh_store().await;
@@ -343,6 +371,7 @@ fn create_load_mysql_with_ssh_keyfile_roundtrip() {
             database: "appdb".to_string(),
             port: 3306,
             ssl_mode: SslMode::Prefer,
+            socket_path: None,
             ssh: Some(SshConfig {
                 host: "bastion.internal".to_string(),
                 port: 2222,
@@ -386,6 +415,7 @@ fn create_load_mysql_with_ssh_agent() {
             database: "metrics".to_string(),
             port: 3306,
             ssl_mode: SslMode::Disable,
+            socket_path: None,
             ssh: Some(SshConfig {
                 host: "jump.example.com".to_string(),
                 port: 22,
@@ -441,6 +471,7 @@ fn update_changes_driver_and_ssh_fields() {
             database: "d".to_string(),
             port: 5432,
             ssl_mode: SslMode::Prefer,
+            socket_path: None,
             ssh: None,
         };
         repo.create(&info).await.unwrap();

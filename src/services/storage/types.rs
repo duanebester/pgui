@@ -266,6 +266,12 @@ pub struct ConnectionInfo {
     /// and connect to the database through `127.0.0.1:<tunnel-port>`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ssh: Option<SshConfig>,
+    /// Unix domain socket to connect through instead of TCP. For Postgres
+    /// this is the socket directory (such as `/tmp`); for MySQL it is the
+    /// socket file (such as `/tmp/mysql.sock`). `hostname` is unused and
+    /// SSH is not allowed when it is set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub socket_path: Option<String>,
 }
 
 impl ConnectionInfo {
@@ -291,6 +297,15 @@ impl ConnectionInfo {
             port,
             ssl_mode,
             ssh: None,
+            socket_path: None,
+        }
+    }
+
+    /// Where the server is, for display: the socket path, or `host:port`.
+    pub fn address(&self) -> String {
+        match &self.socket_path {
+            Some(path) => path.clone(),
+            None => format!("{}:{}", self.hostname, self.port),
         }
     }
 
@@ -298,24 +313,32 @@ impl ConnectionInfo {
     /// `host`/`port` may differ from `self.hostname`/`self.port` when an
     /// SSH tunnel is in use (caller passes the tunnel-local endpoint).
     pub fn to_pg_connect_options_for(&self, host: &str, port: u16) -> PgConnectOptions {
-        PgConnectOptions::new()
+        let opts = PgConnectOptions::new()
             .host(host)
             .port(port)
             .username(&self.username)
             .password(&self.password)
             .database(&self.database)
-            .ssl_mode(self.ssl_mode.to_pg_ssl_mode())
+            .ssl_mode(self.ssl_mode.to_pg_ssl_mode());
+        match &self.socket_path {
+            Some(path) => opts.socket(path),
+            None => opts,
+        }
     }
 
     /// Create a MySQL `MySqlConnectOptions` for the given host/port pair.
     pub fn to_mysql_connect_options_for(&self, host: &str, port: u16) -> MySqlConnectOptions {
-        MySqlConnectOptions::new()
+        let opts = MySqlConnectOptions::new()
             .host(host)
             .port(port)
             .username(&self.username)
             .password(&self.password)
             .database(&self.database)
-            .ssl_mode(self.ssl_mode.to_mysql_ssl_mode())
+            .ssl_mode(self.ssl_mode.to_mysql_ssl_mode());
+        match &self.socket_path {
+            Some(path) => opts.socket(path),
+            None => opts,
+        }
     }
 
     /// Direct-connection Postgres options (no SSH tunnel).
@@ -344,6 +367,7 @@ impl Default for ConnectionInfo {
             port: 5432,
             ssl_mode: SslMode::default(),
             ssh: None,
+            socket_path: None,
         }
     }
 }

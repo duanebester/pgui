@@ -39,7 +39,7 @@ pub async fn get_tables(pool: &MySqlPool) -> Result<Vec<TableInfo>> {
         SELECT
             TABLE_NAME       AS table_name,
             TABLE_SCHEMA     AS table_schema,
-            TABLE_TYPE       AS table_type
+            CAST(TABLE_TYPE AS CHAR) AS table_type
         FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE()
         ORDER BY TABLE_SCHEMA, TABLE_NAME
@@ -65,9 +65,9 @@ pub async fn get_table_columns(
     let query_str = r#"
         SELECT
             COLUMN_NAME       AS column_name,
-            DATA_TYPE         AS data_type,
-            IS_NULLABLE       AS is_nullable,
-            COLUMN_DEFAULT    AS column_default,
+            CAST(DATA_TYPE AS CHAR) AS data_type,
+            CAST(IS_NULLABLE AS CHAR) AS is_nullable,
+            CAST(COLUMN_DEFAULT AS CHAR) AS column_default,
             ORDINAL_POSITION  AS ordinal_position
         FROM information_schema.COLUMNS
         WHERE TABLE_NAME = ? AND TABLE_SCHEMA = ?
@@ -89,8 +89,8 @@ pub async fn get_schema(
         SELECT
             TABLE_NAME      AS table_name,
             TABLE_SCHEMA    AS table_schema,
-            TABLE_TYPE      AS table_type,
-            TABLE_COMMENT   AS description
+            CAST(TABLE_TYPE AS CHAR) AS table_type,
+            CAST(TABLE_COMMENT AS CHAR) AS description
         FROM information_schema.TABLES
         WHERE TABLE_SCHEMA = DATABASE()
         ORDER BY TABLE_SCHEMA, TABLE_NAME
@@ -148,14 +148,14 @@ async fn fetch_table_columns(
     let query = r#"
         SELECT
             COLUMN_NAME              AS column_name,
-            DATA_TYPE                AS data_type,
-            IS_NULLABLE              AS is_nullable,
-            COLUMN_DEFAULT           AS column_default,
+            CAST(DATA_TYPE AS CHAR) AS data_type,
+            CAST(IS_NULLABLE AS CHAR) AS is_nullable,
+            CAST(COLUMN_DEFAULT AS CHAR) AS column_default,
             ORDINAL_POSITION         AS ordinal_position,
             CHARACTER_MAXIMUM_LENGTH AS character_maximum_length,
             NUMERIC_PRECISION        AS numeric_precision,
             NUMERIC_SCALE            AS numeric_scale,
-            COLUMN_COMMENT           AS description
+            CAST(COLUMN_COMMENT AS CHAR) AS description
         FROM information_schema.COLUMNS
         WHERE TABLE_NAME = ? AND TABLE_SCHEMA = ?
         ORDER BY ORDINAL_POSITION

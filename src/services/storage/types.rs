@@ -6,7 +6,7 @@
 //! - `ConnectionInfo` - database connection configuration
 use chrono::{DateTime, Utc};
 use gpui::SharedString;
-use gpui_component::select::SelectItem;
+use gpui_kit::component::select::SelectItem;
 use serde::{Deserialize, Serialize};
 use sqlx::mysql::{MySqlConnectOptions, MySqlSslMode};
 use sqlx::postgres::{PgConnectOptions, PgSslMode};
@@ -419,11 +419,8 @@ mod tests {
 
     #[test]
     fn database_driver_select_item_titles() {
-        use gpui_component::select::SelectItem;
-        assert_eq!(
-            DatabaseDriver::Postgres.title().to_string(),
-            "PostgreSQL"
-        );
+        use gpui_kit::component::select::SelectItem;
+        assert_eq!(DatabaseDriver::Postgres.title().to_string(), "PostgreSQL");
         assert_eq!(DatabaseDriver::MySql.title().to_string(), "MySQL");
     }
 

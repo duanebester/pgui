@@ -1,7 +1,7 @@
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use async_lock::RwLock;
-use futures::stream::BoxStream;
 use futures::StreamExt;
+use futures::stream::BoxStream;
 use sqlx::mysql::{MySqlPool, MySqlPoolOptions};
 use sqlx::postgres::{PgPool, PgPoolOptions, PgRow};
 use std::sync::Arc;
@@ -9,9 +9,7 @@ use std::time::Duration;
 
 use super::mysql as my_backend;
 use super::postgres as pg_backend;
-use super::types::{
-    DatabaseInfo, DatabaseSchema, ErrorResult, QueryExecutionResult, TableInfo,
-};
+use super::types::{DatabaseInfo, DatabaseSchema, ErrorResult, QueryExecutionResult, TableInfo};
 use crate::services::ssh::SshTunnel;
 use crate::services::storage::{ConnectionInfo, ConnectionsRepository, DatabaseDriver};
 
@@ -270,12 +268,8 @@ fn open_tunnel_if_needed(info: &ConnectionInfo) -> Result<(String, u16, Option<S
         None => Ok((info.hostname.clone(), info.port as u16, None)),
         Some(cfg) => {
             let passphrase = ConnectionsRepository::get_ssh_key_passphrase(&info.id);
-            let tunnel = SshTunnel::connect(
-                cfg,
-                info.hostname.clone(),
-                info.port as u16,
-                passphrase,
-            )?;
+            let tunnel =
+                SshTunnel::connect(cfg, info.hostname.clone(), info.port as u16, passphrase)?;
             let port = tunnel.local_port();
             Ok(("127.0.0.1".to_string(), port, Some(tunnel)))
         }

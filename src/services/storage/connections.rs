@@ -162,15 +162,19 @@ impl ConnectionsRepository {
 
     fn ssh_fields_for_write(
         ssh: &Option<SshConfig>,
-    ) -> (i64, Option<String>, Option<i64>, Option<String>, Option<String>, Option<String>) {
+    ) -> (
+        i64,
+        Option<String>,
+        Option<i64>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) {
         match ssh {
             None => (0, None, None, None, None, None),
             Some(cfg) => {
                 let (auth_type, key_path) = match &cfg.auth {
-                    SshAuth::KeyFile { path } => (
-                        Some("key_file".to_string()),
-                        Some(path.clone()),
-                    ),
+                    SshAuth::KeyFile { path } => (Some("key_file".to_string()), Some(path.clone())),
                     SshAuth::Agent => (Some("agent".to_string()), None),
                 };
                 (
@@ -189,10 +193,7 @@ impl ConnectionsRepository {
 
     /// Load all saved connections from the database
     pub async fn load_all(&self) -> Result<Vec<ConnectionInfo>> {
-        let sql = format!(
-            "SELECT {} FROM connections ORDER BY name",
-            SELECT_COLS
-        );
+        let sql = format!("SELECT {} FROM connections ORDER BY name", SELECT_COLS);
         let rows = sqlx::query_as::<_, ConnRow>(&sql)
             .fetch_all(&self.pool)
             .await?;
@@ -213,14 +214,8 @@ impl ConnectionsRepository {
             Self::store_password(&connection.id, &connection.password)?;
         }
 
-        let (
-            ssh_enabled,
-            ssh_host,
-            ssh_port,
-            ssh_user,
-            ssh_auth_type,
-            ssh_key_path,
-        ) = Self::ssh_fields_for_write(&connection.ssh);
+        let (ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_key_path) =
+            Self::ssh_fields_for_write(&connection.ssh);
 
         sqlx::query(
             r#"
@@ -273,14 +268,8 @@ impl ConnectionsRepository {
             Self::store_password(&connection.id, &connection.password)?;
         }
 
-        let (
-            ssh_enabled,
-            ssh_host,
-            ssh_port,
-            ssh_user,
-            ssh_auth_type,
-            ssh_key_path,
-        ) = Self::ssh_fields_for_write(&connection.ssh);
+        let (ssh_enabled, ssh_host, ssh_port, ssh_user, ssh_auth_type, ssh_key_path) =
+            Self::ssh_fields_for_write(&connection.ssh);
 
         sqlx::query(
             r#"
@@ -327,10 +316,7 @@ impl ConnectionsRepository {
     /// Get a single connection by ID
     #[allow(dead_code)]
     pub async fn get(&self, id: &Uuid) -> Result<Option<ConnectionInfo>> {
-        let sql = format!(
-            "SELECT {} FROM connections WHERE id = ?1",
-            SELECT_COLS
-        );
+        let sql = format!("SELECT {} FROM connections WHERE id = ?1", SELECT_COLS);
         let result = sqlx::query_as::<_, ConnRow>(&sql)
             .bind(id.to_string())
             .fetch_optional(&self.pool)

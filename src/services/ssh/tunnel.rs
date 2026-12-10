@@ -13,12 +13,12 @@
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use ssh2::Session;
 
 use super::config::{SshAuth, SshConfig};
@@ -56,8 +56,8 @@ impl SshTunnel {
         let session = open_session(cfg, passphrase.as_deref())?;
 
         // Bind a local listener on an ephemeral port.
-        let listener = TcpListener::bind("127.0.0.1:0")
-            .context("Failed to bind local SSH tunnel listener")?;
+        let listener =
+            TcpListener::bind("127.0.0.1:0").context("Failed to bind local SSH tunnel listener")?;
         let local_port = listener
             .local_addr()
             .context("Failed to read tunnel listener address")?
@@ -107,9 +107,7 @@ fn open_session(cfg: &SshConfig, passphrase: Option<&str>) -> Result<Session> {
 
     let mut session = Session::new().context("Failed to create SSH session")?;
     session.set_tcp_stream(tcp);
-    session
-        .handshake()
-        .context("SSH handshake failed")?;
+    session.handshake().context("SSH handshake failed")?;
 
     match &cfg.auth {
         SshAuth::KeyFile { path } => {
@@ -127,9 +125,7 @@ fn open_session(cfg: &SshConfig, passphrase: Option<&str>) -> Result<Session> {
                 })?;
         }
         SshAuth::Agent => {
-            let mut agent = session
-                .agent()
-                .context("Failed to access SSH agent")?;
+            let mut agent = session.agent().context("Failed to access SSH agent")?;
             agent
                 .connect()
                 .context("Failed to connect to SSH agent (is SSH_AUTH_SOCK set?)")?;

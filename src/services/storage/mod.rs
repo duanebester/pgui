@@ -141,29 +141,54 @@ impl AppStore {
     /// error when a column already exists, which we treat as a no-op.
     async fn migrate_schema(&self) -> Result<()> {
         let migrations: &[(&str, &str)] = &[
-            ("ssl_mode", "ALTER TABLE connections ADD COLUMN ssl_mode TEXT NOT NULL DEFAULT 'prefer'"),
-            ("driver", "ALTER TABLE connections ADD COLUMN driver TEXT NOT NULL DEFAULT 'postgres'"),
-            ("ssh_enabled", "ALTER TABLE connections ADD COLUMN ssh_enabled INTEGER NOT NULL DEFAULT 0"),
-            ("ssh_host", "ALTER TABLE connections ADD COLUMN ssh_host TEXT"),
-            ("ssh_port", "ALTER TABLE connections ADD COLUMN ssh_port INTEGER"),
-            ("ssh_username", "ALTER TABLE connections ADD COLUMN ssh_username TEXT"),
-            ("ssh_auth_type", "ALTER TABLE connections ADD COLUMN ssh_auth_type TEXT"),
-            ("ssh_key_path", "ALTER TABLE connections ADD COLUMN ssh_key_path TEXT"),
+            (
+                "ssl_mode",
+                "ALTER TABLE connections ADD COLUMN ssl_mode TEXT NOT NULL DEFAULT 'prefer'",
+            ),
+            (
+                "driver",
+                "ALTER TABLE connections ADD COLUMN driver TEXT NOT NULL DEFAULT 'postgres'",
+            ),
+            (
+                "ssh_enabled",
+                "ALTER TABLE connections ADD COLUMN ssh_enabled INTEGER NOT NULL DEFAULT 0",
+            ),
+            (
+                "ssh_host",
+                "ALTER TABLE connections ADD COLUMN ssh_host TEXT",
+            ),
+            (
+                "ssh_port",
+                "ALTER TABLE connections ADD COLUMN ssh_port INTEGER",
+            ),
+            (
+                "ssh_username",
+                "ALTER TABLE connections ADD COLUMN ssh_username TEXT",
+            ),
+            (
+                "ssh_auth_type",
+                "ALTER TABLE connections ADD COLUMN ssh_auth_type TEXT",
+            ),
+            (
+                "ssh_key_path",
+                "ALTER TABLE connections ADD COLUMN ssh_key_path TEXT",
+            ),
         ];
 
         for (col, ddl) in migrations {
             let probe = format!("SELECT {} FROM connections LIMIT 1", col);
-            let exists = sqlx::query(&probe)
-                .fetch_optional(&self.pool)
-                .await
-                .is_ok();
+            let exists = sqlx::query(&probe).fetch_optional(&self.pool).await.is_ok();
             if exists {
                 tracing::debug!("Migration: column '{}' already exists", col);
                 continue;
             }
             tracing::debug!("Migration: adding column '{}'", col);
             if let Err(e) = sqlx::query(ddl).execute(&self.pool).await {
-                tracing::warn!("Migration: ALTER TABLE for '{}' failed (may already exist): {}", col, e);
+                tracing::warn!(
+                    "Migration: ALTER TABLE for '{}' failed (may already exist): {}",
+                    col,
+                    e
+                );
             }
         }
 

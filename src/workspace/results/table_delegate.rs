@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use crate::services::{QueryResult, ResultCell};
 use gpui::*;
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _,
     label::Label,
     table::{Column, TableDelegate, TableState},
@@ -59,8 +59,8 @@ impl TableDelegate for EnhancedResultsTableDelegate {
         self.rows.len()
     }
 
-    fn column(&self, col_ix: usize, _: &App) -> &Column {
-        self.columns.get(col_ix).unwrap()
+    fn column(&self, col_ix: usize, _: &App) -> Column {
+        self.columns[col_ix].clone()
     }
 
     fn render_th(
@@ -108,11 +108,11 @@ impl TableDelegate for EnhancedResultsTableDelegate {
         _: &mut Window,
         _cx: &mut Context<TableState<Self>>,
     ) -> gpui::Stateful<gpui::Div> {
-        div().id(row_ix).on_click(move |ev: &ClickEvent, _, _| {
+        div().id(row_ix).on_click(move |ev: &ClickEvent, _, cx| {
             tracing::debug!(
                 "You have clicked row {} with secondary: {}",
                 row_ix,
-                ev.modifiers().secondary()
+                ev.modifiers().secondary(cx)
             );
         })
     }

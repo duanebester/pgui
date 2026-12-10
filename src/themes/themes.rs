@@ -3,10 +3,10 @@ use std::rc::Rc;
 use std::sync::LazyLock;
 
 use gpui::*;
-use gpui_component::Theme;
-use gpui_component::ThemeConfig;
-use gpui_component::ThemeMode;
-use gpui_component::ThemeSet;
+use gpui_kit::component::Theme;
+use gpui_kit::component::ThemeConfig;
+use gpui_kit::component::ThemeMode;
+use gpui_kit::component::ThemeSet;
 
 pub static THEMES: LazyLock<HashMap<SharedString, ThemeConfig>> = LazyLock::new(|| {
     fn parse_themes(source: &str) -> ThemeSet {

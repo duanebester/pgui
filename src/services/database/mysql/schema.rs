@@ -262,9 +262,7 @@ async fn fetch_foreign_keys(
         .map(|row| ForeignKeyInfo {
             constraint_name: row.get("constraint_name"),
             column_name: row.get("column_name"),
-            foreign_table_schema: row
-                .try_get("foreign_table_schema")
-                .unwrap_or_default(),
+            foreign_table_schema: row.try_get("foreign_table_schema").unwrap_or_default(),
             foreign_table_name: row.try_get("foreign_table_name").unwrap_or_default(),
             foreign_column_name: row.try_get("foreign_column_name").unwrap_or_default(),
         })

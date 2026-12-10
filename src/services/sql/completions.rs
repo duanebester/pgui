@@ -7,7 +7,7 @@ use std::{
 };
 
 use gpui::*;
-use gpui_component::input::{CompletionProvider, InputState, Rope, RopeExt};
+use gpui_kit::component::input::{CompletionProvider, Rope, RopeExt};
 use lsp_types::{
     CompletionContext, CompletionItem, CompletionResponse, CompletionTextEdit,
     InlineCompletionContext, InlineCompletionItem, InlineCompletionResponse, InsertReplaceEdit,
@@ -113,7 +113,7 @@ impl CompletionProvider for SqlCompletionProvider {
         offset: usize,
         trigger: CompletionContext,
         _: &mut Window,
-        cx: &mut Context<InputState>,
+        cx: &mut App,
     ) -> Task<Result<CompletionResponse>> {
         let trigger_character = trigger.trigger_character.unwrap_or_default();
         if trigger_character.is_empty() {
@@ -173,7 +173,7 @@ impl CompletionProvider for SqlCompletionProvider {
         offset: usize,
         _trigger: InlineCompletionContext,
         _window: &mut Window,
-        cx: &mut Context<InputState>,
+        cx: &mut App,
     ) -> Task<Result<InlineCompletionResponse>> {
         if !self.get_inline_completions_enabled() {
             return Task::ready(Ok(InlineCompletionResponse::Array(vec![])));
@@ -193,7 +193,7 @@ impl CompletionProvider for SqlCompletionProvider {
         let mut agent = self.agent.clone().unwrap();
         let schema = self.get_schema().clone();
 
-        let task = cx.spawn(async move |_this, cx| {
+        let task = cx.spawn(async move |cx| {
             let res = cx
                 .background_spawn(async move {
                     let point = rope.offset_to_point(offset);
@@ -235,12 +235,7 @@ impl CompletionProvider for SqlCompletionProvider {
         task
     }
 
-    fn is_completion_trigger(
-        &self,
-        _offset: usize,
-        new_text: &str,
-        _cx: &mut Context<InputState>,
-    ) -> bool {
+    fn is_completion_trigger(&self, _offset: usize, new_text: &str, _cx: &mut App) -> bool {
         let Some(ch) = new_text.chars().next() else {
             return false;
         };

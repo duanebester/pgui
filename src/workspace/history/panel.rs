@@ -5,7 +5,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, Subscription, Window, div, list,
     prelude::FluentBuilder as _, px,
 };
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, Disableable, Icon, IconName, Sizable as _, StyledExt as _,
     button::{Button, ButtonVariants as _},
     h_flex,
@@ -228,7 +228,7 @@ impl HistoryPanel {
         };
 
         let bg_color = if ix % 2 == 0 {
-            cx.theme().list
+            cx.theme().colors.list
         } else {
             cx.theme().list_even
         };

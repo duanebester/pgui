@@ -32,8 +32,10 @@ pub async fn execute_tools(tool_calls: Vec<ToolCallData>, cx: &AsyncApp) -> Vec<
                     is_error: true,
                 };
 
-                match cx.read_global::<ConnectionState, _>(|state, _cx| state.db_manager.clone()) {
-                    Ok(db) => match db.get_schema(filter_tables).await {
+                {
+                    let db =
+                        cx.read_global::<ConnectionState, _>(|state, _cx| state.db_manager.clone());
+                    match db.get_schema(filter_tables).await {
                         Ok(schema) => {
                             let formatted = format_schema_for_llm(&schema);
                             ToolResultData {
@@ -43,8 +45,7 @@ pub async fn execute_tools(tool_calls: Vec<ToolCallData>, cx: &AsyncApp) -> Vec<
                             }
                         }
                         Err(_) => error_result(),
-                    },
-                    Err(_) => error_result(),
+                    }
                 }
             }
 
@@ -55,8 +56,10 @@ pub async fn execute_tools(tool_calls: Vec<ToolCallData>, cx: &AsyncApp) -> Vec<
                     is_error: true,
                 };
 
-                match cx.read_global::<ConnectionState, _>(|state, _cx| state.db_manager.clone()) {
-                    Ok(db) => match db.get_tables().await {
+                {
+                    let db =
+                        cx.read_global::<ConnectionState, _>(|state, _cx| state.db_manager.clone());
+                    match db.get_tables().await {
                         Ok(tables) => {
                             let formatted = tables
                                 .iter()
@@ -75,8 +78,7 @@ pub async fn execute_tools(tool_calls: Vec<ToolCallData>, cx: &AsyncApp) -> Vec<
                             }
                         }
                         Err(_) => error_result(),
-                    },
-                    Err(_) => error_result(),
+                    }
                 }
             }
 
@@ -96,21 +98,19 @@ pub async fn execute_tools(tool_calls: Vec<ToolCallData>, cx: &AsyncApp) -> Vec<
 
                 match table_name {
                     Some(name) => {
-                        match cx.read_global::<ConnectionState, _>(|state, _cx| {
+                        let db = cx.read_global::<ConnectionState, _>(|state, _cx| {
                             state.db_manager.clone()
-                        }) {
-                            Ok(db) => match db.get_table_columns(name, table_schema).await {
-                                Ok(result) => {
-                                    let formatted = format_query_result_as_markdown(result);
-                                    ToolResultData {
-                                        tool_use_id: call.id,
-                                        content: formatted,
-                                        is_error: false,
-                                    }
+                        });
+                        match db.get_table_columns(name, table_schema).await {
+                            Ok(result) => {
+                                let formatted = format_query_result_as_markdown(result);
+                                ToolResultData {
+                                    tool_use_id: call.id,
+                                    content: formatted,
+                                    is_error: false,
                                 }
-                                Err(e) => error_result(&format!("Failed to fetch columns: {}", e)),
-                            },
-                            Err(_) => error_result("Database not connected"),
+                            }
+                            Err(e) => error_result(&format!("Failed to fetch columns: {}", e)),
                         }
                     }
                     None => error_result("table_name is required"),

@@ -1,6 +1,6 @@
 use gpui::prelude::FluentBuilder as _;
 use gpui::*;
-use gpui_component::{
+use gpui_kit::component::{
     ActiveTheme as _, Icon, IconName, Sizable as _, ThemeMode, TitleBar,
     button::{Button, ButtonVariants as _},
     h_flex,
@@ -81,7 +81,7 @@ impl Render for HeaderBar {
             .on_click(cx.listener(Self::change_mode));
 
         let github_button = Button::new("github")
-            .icon(IconName::GitHub)
+            .icon(IconName::Github)
             .small()
             .ghost()
             .on_click(|_, _, cx| cx.open_url("https://github.com/duanebester/pgui"));

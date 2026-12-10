@@ -16,7 +16,7 @@ env:
 
 jobs:
   build-macos:
-    runs-on: macos-15 # Apple Silicon runner
+    runs-on: macos-latest # Apple Silicon runner
     steps:
       - name: Checkout
         uses: actions/checkout@v4

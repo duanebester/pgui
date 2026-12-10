@@ -177,6 +177,7 @@ impl Agent {
                 ContentBlock::Document { .. } => {
                     tracing::debug!("ContentBlock::Document: shouldn't happen");
                 }
+                ContentBlock::Thinking { .. } | ContentBlock::RedactedThinking { .. } => {}
             }
         }
 

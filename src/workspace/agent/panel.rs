@@ -1,10 +1,10 @@
-use std::{env, path::PathBuf};
+use std::{env, path::PathBuf, time::Duration};
 
 use async_channel::{Sender, unbounded};
 use gpui::{
-    AnyElement, App, AppContext, ClickEvent, Context, Div, Entity, EventEmitter, IntoElement,
+    Animation, AnimationExt as _, AnyElement, App, AppContext, ClickEvent, Context, Div, Entity, EventEmitter, IntoElement,
     ListAlignment, ListState, ParentElement, PathPromptOptions, Render, SharedString, Styled as _,
-    Window, div, list, prelude::FluentBuilder as _, px,
+    Window, div, list, prelude::FluentBuilder as _, pulsating_between, px,
 };
 use gpui_kit::component::{
     ActiveTheme as _, Icon, IndexPath, Sizable as _, StyledExt as _,
@@ -323,6 +323,45 @@ impl AgentPanel {
     }
 }
 
+/// "Thinking…" indicator: a pulsing sparkle and a light sweep across the label.
+fn render_thinking(cx: &App) -> impl IntoElement {
+    const LABEL: &str = "Thinking…";
+    let base = cx.theme().muted_foreground;
+    let highlight = cx.theme().foreground;
+    let len = LABEL.chars().count() as f32;
+
+    h_flex()
+        .gap_2()
+        .px_3()
+        .py_1()
+        .child(
+            Icon::empty()
+                .path("icons/sparkles.svg")
+                .text_color(cx.theme().accent_foreground)
+                .with_animation(
+                    "thinking-icon",
+                    Animation::new(Duration::from_millis(1200))
+                        .repeat()
+                        .with_easing(pulsating_between(0.35, 1.0)),
+                    |icon, delta| icon.opacity(delta),
+                ),
+        )
+        .child(
+            h_flex().text_sm().children(LABEL.chars().enumerate().map(move |(i, ch)| {
+                div().child(ch.to_string()).with_animation(
+                    ("thinking-char", i),
+                    Animation::new(Duration::from_millis(1600)).repeat(),
+                    move |el, delta| {
+                        // A bright band travels left to right, past both ends.
+                        let head = delta * (len + 6.0) - 3.0;
+                        let t = (1.0 - ((i as f32 - head).abs() / 3.0)).clamp(0.0, 1.0);
+                        el.text_color(base.blend(highlight.opacity(t)))
+                    },
+                )
+            })),
+        )
+}
+
 impl Render for AgentPanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let form_header = div()
@@ -409,6 +448,7 @@ impl Render for AgentPanel {
                         .title("No Anthropic API Key"),
                     )
                 })
+                .when(self.is_loading, |d| d.child(render_thinking(cx)))
                 .when(self.has_api_key.clone(), |d| d.child(form)),
         )
     }

@@ -17,7 +17,7 @@ RULES:
 pub fn build_completion_agent() -> Option<Agent> {
     let agent = match Agent::builder()
         .system_prompt(COMPLETION_SYSTEM_PROMPT.to_string())
-        .model("claude-haiku-4-5-20251001".to_string())
+        .model("claude-haiku-5-5".to_string())
         .max_tokens(1024)
         .build(vec![])
     {

@@ -59,7 +59,7 @@ impl Agent {
 
         Ok(Self {
             api_key,
-            model: "claude-haiku-4-5-20251001".to_string(),
+            model: "claude-haiku-5-5".to_string(),
             system_prompt: Self::default_system_prompt(),
             tools,
             conversation: Vec::new(),
@@ -319,7 +319,7 @@ impl Default for AgentBuilder {
     fn default() -> Self {
         Self {
             api_key: None,
-            model: "claude-haiku-4-5-20251001".to_string(),
+            model: "claude-haiku-5-5".to_string(),
             system_prompt: Agent::default_system_prompt(),
             max_tokens: 4096,
         }
@@ -444,7 +444,7 @@ mod tests {
     fn test_agent_builder() {
         let agent = Agent::builder()
             .api_key("test-key".to_string())
-            .model("claude-sonnet-4.5-20250929".to_string())
+            .model("claude-sonnet-5-5".to_string())
             .system_prompt("You are a test assistant".to_string())
             .max_tokens(2048)
             .build(vec![]);

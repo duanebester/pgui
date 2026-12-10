@@ -34,10 +34,9 @@ impl EventEmitter<AgentPanelEvent> for AgentPanel {}
 
 /// Available LLM models
 pub const AVAILABLE_MODELS: &[(&str, &str)] = &[
-    ("claude-haiku-4-5-20251001", "Claude Haiku 4.5"),
-    ("claude-sonnet-4-5-20250929", "Claude Sonnet 4.5"),
-    ("claude-opus-4-5-20251101", "Claude Opus 4.5"),
-    ("claude-opus-4-1-20250805", "Claude Opus 4.1"),
+    ("claude-haiku-5-5", "Claude Haiku 5.5"),
+    ("claude-sonnet-5-5", "Claude Sonnet 5.5"),
+    ("claude-opus-5-5", "Claude Opus 5.5"),
 ];
 
 pub struct MessageState {

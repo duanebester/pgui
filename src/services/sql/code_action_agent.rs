@@ -88,7 +88,7 @@ impl SqlCodeActionProvider {
 fn build_code_action_agent() -> Option<Agent> {
     match Agent::builder()
         .system_prompt(CODE_ACTION_SYSTEM_PROMPT.to_string())
-        .model("claude-haiku-4-5-20251001".to_string())
+        .model("claude-haiku-5-5".to_string())
         .max_tokens(2048)
         .build(vec![])
     {
